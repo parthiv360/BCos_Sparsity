@@ -18,6 +18,8 @@ echo "=========================================="
 
 "$CONDA_PYTHON" -m "$MODULE_NAME" \
     --checkpoint "bcos_gpt2_epoch/checkpoint-156250" \
+    --name "bcos_gpt2_1.1" \
+    --output_dir "eap_results" \
 
 echo "=========================================="
 echo "Edge Attribution Patching Completed"

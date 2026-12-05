@@ -1,4 +1,5 @@
 import argparse
+from pathlib import Path
 
 from bcos_lm.gpt2 import GPT2LMHeadModel
 import torch
@@ -312,6 +313,8 @@ def create_prompt_pairs(prompts, answers):
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description="Edge Attribution Patching")
     parser.add_argument("--checkpoint", type=str, required=True, help="Path to the model checkpoint")
+    parser.add_argument("--name", type=str, default="eap_results", help="Name suffix for the results file")
+    parser.add_argument("--output_dir", type=str, default="results", help="Folder for the results file")
 
     args = parser.parse_args()
 
@@ -383,6 +386,12 @@ if __name__ == "__main__":
         mean_absolute_scores[edge] = sum(all_absolute_scores[edge]) / len(all_absolute_scores[edge])
 
     ranked_edges = sorted(mean_absolute_scores.items(), key=lambda x: x[1], reverse=True)
+    output_dir = Path(args.output_dir)
+    output_dir.mkdir(parents=True, exist_ok=True)
+    torch.save({
+        "mean_signed_scores": mean_signed_scores,
+        "ranked_edges": ranked_edges,
+    }, output_dir / f"eap_scores_{args.name}.pt")
 
     print("\nTotal edges:", len(ranked_edges))
     print("\n Top 20 edges by mean absolute score:")
