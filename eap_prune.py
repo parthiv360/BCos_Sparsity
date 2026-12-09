@@ -289,7 +289,7 @@ if __name__ == "__main__":
 
     evaluator = EapPrune(model, tokenizer, device)
     eap_results = torch.load(args.eap_path, map_location="cpu")
-    ranked_edges = sorted(eap_results["edges"], key=lambda x: x[1], reverse=True)
+    ranked_edges = eap_results["ranked_edges"]
 
     print(f"Loaded {len(ranked_edges)} edges from {args.eap_path}")
 
