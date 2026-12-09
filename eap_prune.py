@@ -63,7 +63,7 @@ class EapPrune:
                 self.handles.append(handle)
 
             tokens = self.tokenize(prompt)
-            self.model(**tokens,cache=False)
+            self.model(**tokens, use_cache=False)
         finally:
             self.remove_hooks()
 
@@ -160,7 +160,7 @@ class EapPrune:
                     self.handles.append(block.attn.c_attn.register_forward_hook(make_receiver_hook(layer)))
 
             tokens = self.tokenize(clean_prompt)
-            output = self.model(**tokens,cache=False)
+            output = self.model(**tokens, use_cache=False)
             circuit_logit_diff = self.logit_diff(output.logits, correct_id, incorrect_id).item()
         finally:
             self.remove_hooks()
