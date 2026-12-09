@@ -403,7 +403,3 @@ if __name__ == "__main__":
             f"Mean Abs = {score:.6f}, "
             f"Mean Signed = {mean_signed_scores[edge]:.6f}"
         )
-
-        
-    
-
