@@ -129,7 +129,7 @@ class EapPrune:
                     mask = edge_mask[(sender_layer, receiver_layer)]
                     if mask.all():
                         continue
-                    mask = mask[:,None,None,:,None] # shape is (receiver_heads, 1, 1, sender_heads, 1)
+                    mask = mask.T[:,None,None,:,None] # shape is (receiver_heads, 1, 1, sender_heads, 1)
 
                     hybrid_heads = torch.where(mask, current_heads.unsqueeze(0), corrupt_heads.unsqueeze(0))
                     hybrid_heads = hybrid_heads.reshape(self.heads*batch, seq_len, d_model)
