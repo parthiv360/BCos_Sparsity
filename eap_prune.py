@@ -141,7 +141,7 @@ class EapPrune:
                 receiver_residuals = (receiver_residuals.reshape(self.heads *batch, seq_len, d_model))
                 norm_residuals = block.ln_1.forward(receiver_residuals)
                 qkv = module.forward(norm_residuals)
-                qkv.reshape(self.heads, batch, seq_len, 3, self.heads, self.head_dim)
+                qkv = qkv.reshape(self.heads, batch, seq_len, 3, self.heads, self.head_dim)
                 patched_qkv = torch.empty_like(output).reshape(batch,seq_len, 3, self.heads, self.head_dim)
 
                 for receiver_head in range(self.heads):
