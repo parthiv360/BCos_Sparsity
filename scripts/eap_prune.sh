@@ -1,11 +1,11 @@
 #!/bin/bash
 
-SCRIPT_NAME="eap_prune.py"
+SCRIPT_NAME="eap_rev_prune.py"
 CONDA_ENV_NAME="base"  # Use the base environment
 
 PROJECT_DIR="/home/pasa00007/Hiwi/BCos_Sparsity/"
 CONDA_PYTHON="/home/pasa00007/.conda/envs/agentic-eval/bin/python"
-MODULE_NAME="eap_prune"
+MODULE_NAME="eap_rev_prune"
 
 # Navigate to the project directory
 cd "$PROJECT_DIR" || { echo "Failed to change directory to $PROJECT_DIR"; exit 1; }
