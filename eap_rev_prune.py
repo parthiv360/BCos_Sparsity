@@ -9,6 +9,7 @@ from transformers import AutoConfig, AutoTokenizer
 from bcos_lm.gpt2 import GPT2LMHeadModel
 
 from eap_prune import EapPrune, create_prompt_pairs
+from utils import load_dataset, create_ioi_prompt_pairs
 
 class EapRevPrune(EapPrune):
     def __init__(self, model, tokenizer, device):
@@ -258,7 +259,10 @@ if __name__ == "__main__":
         (" Amy", " Martin"),
     ]
 
-    prompt_pairs = create_prompt_pairs(prompts,answers)
+    dataset = load_dataset("ioi", "ioi_dataset")
+            
+    prompt_pairs = create_ioi_prompt_pairs(dataset,tokenizer,num_pairs=100, seed=42)
+
     evaluator.cache_prompts(prompt_pairs)
 
     results = evaluator.evaluate_thresholds(ranked_edges,thresholds, batch_size, min_batch_size)
