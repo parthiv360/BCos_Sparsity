@@ -6,6 +6,7 @@ import torch.nn.functional as F
 from transformers import AutoConfig, AutoTokenizer
 from bcos_lm.gpt2 import GPT2LMHeadModel
 import numpy as np
+from utils import load_dataset, create_ioi_prompt_pairs
 
 class EapPrune:
     def __init__(self, model, tokenizer, device):
@@ -315,7 +316,10 @@ if __name__ == "__main__":
         (" Amy", " Martin"),
     ]
 
-    prompt_pairs = create_prompt_pairs(prompts, answers)
+    dataset = load_dataset("ioi", "ioi_dataset")
+        
+    prompt_pairs = create_ioi_prompt_pairs(dataset,tokenizer,num_pairs=100, seed=42)
+
     k_values = [1, 5, 10, 20, 50, 100, 200, 500, len(ranked_edges)]
 
     results = evaluator.evaluate_top_k(prompt_pairs, ranked_edges, k_values)
