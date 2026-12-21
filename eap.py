@@ -6,6 +6,7 @@ import torch
 from typing import Dict, List, Tuple
 from transformers import AutoConfig, AutoTokenizer
 from collections import defaultdict
+from utils import load_dataset, create_ioi_prompt_pairs
 
 class EdgeAttributionPatching:
     def __init__(self,model,tokenizer,device=None):
@@ -350,8 +351,10 @@ if __name__ == "__main__":
         (" Martin", " Amy"),
         (" Amy", " Martin"),
     ]
+
+    dataset = load_dataset("ioi", "ioi_dataset")
     
-    prompt_pairs = create_prompt_pairs(prompts, answers)
+    prompt_pairs = create_ioi_prompt_pairs(dataset,tokenizer,num_pairs=100, seed=42)
 
     all_signed_scores = defaultdict(list)
     all_absolute_scores = defaultdict(list)
