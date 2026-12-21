@@ -17,8 +17,8 @@ echo "Conda Environment: $CONDA_ENV_NAME"
 echo "=========================================="
 
 "$CONDA_PYTHON" -m "$MODULE_NAME" \
-    --checkpoint "vanilla_gpt2_epoch/checkpoint-156250" \
-    --eap_path "eap_results/eap_scores_vanilla_gpt2.pt" \
+    --checkpoint "bcos_gpt2_epoch/checkpoint-156250" \
+    --eap_path "eap_results/eap_scores_bcos_gpt2_1.1.pt" \
 
 echo "=========================================="
 echo "Edge Attribution Prune Completed"
