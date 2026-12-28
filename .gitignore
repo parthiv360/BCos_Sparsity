@@ -16,3 +16,4 @@ wandb/
 token_counts/
 ioi_circuit/
 pruned_circuit/
+eap_results/
