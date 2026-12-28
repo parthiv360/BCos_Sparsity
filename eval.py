@@ -1,53 +1,56 @@
 import os
 import torch
 import json
-from setup_model import GPT2Setup
+import argparse
+
+from transformers import AutoConfig, AutoTokenizer
+from bcos_lm.gpt2 import GPT2LMHeadModel
+
 
 class IOIEvaluator:
-    """
-    IOI Evaluator class for evaluating the model's predictions on IOI tasks.
-    """
 
-    def __init__(self, gpt2_setup: GPT2Setup):
-        """
-        Initializes the GPT2 gpt2_setup.
-        """
-        self.gpt2_setup = gpt2_setup
+    def __init__(self, checkpoint):
 
+        self.device = torch.device("cuda" if torch.cuda.is_available() else "cpu")
+
+        config = AutoConfig.from_pretrained(checkpoint)
+        config._attn_implementation = "eager"
+
+        self.tokenizer = AutoTokenizer.from_pretrained(checkpoint)
+
+        self.model = GPT2LMHeadModel.from_pretrained(checkpoint,config=config).to(self.device)
+
+        self.model.eval()
+
+        print(f"Loaded checkpoint: {checkpoint}")
+        print(f"Device: {self.device}")
+
+    @torch.no_grad()
     def evaluate_prompt(self, prompt, correct, incorrect):
-        """
-        Evaluates a single prompt and extracts raw logits.
 
-        Returns:
-            tuple: (is_correct (bool), logit_difference (float))
-        """
-        inputs = self.gpt2_setup.tokenizer(prompt, return_tensors="pt").to(self.gpt2_setup.device)
-        correct_input = self.gpt2_setup.tokenizer(" " + correct, return_tensors="pt").input_ids.to(self.gpt2_setup.device)
-        incorrect_input = self.gpt2_setup.tokenizer(" " + incorrect, return_tensors="pt").input_ids.to(self.gpt2_setup.device)
+        inputs = self.tokenizer(prompt,return_tensors="pt").to(self.device)
 
-        # Get logits
-        with torch.no_grad():
-            outputs = self.gpt2_setup.model(**inputs)
-            # Slice to get the final token's logit distribution
-            logits = outputs.logits[:, -1, :] 
+        correct_ids = self.tokenizer.encode(" " + correct.strip(),add_special_tokens=False)
 
-        # Extract raw logits instead of softmax probabilities
-        correct_logit = logits[0, correct_input[0, 0]].item()
-        incorrect_logit = logits[0, incorrect_input[0, 0]].item()
+        incorrect_ids = self.tokenizer.encode(" " + incorrect.strip(),add_special_tokens=False)
 
-        # Calculate metrics
+        if len(correct_ids) != 1 or len(incorrect_ids) != 1:
+            raise ValueError(f"Multi-token targets: {correct}, {incorrect}")
+
+        outputs = self.model(**inputs, use_cache=False)
+
+        logits = outputs.logits[0, -1, :]
+
+        correct_logit = logits[correct_ids[0]].item()
+        incorrect_logit = logits[incorrect_ids[0]].item()
+
         is_correct = correct_logit > incorrect_logit
         logit_diff = correct_logit - incorrect_logit
 
         return is_correct, logit_diff
 
     def evaluate_dataset(self, dataset_path):
-        """
-        Evaluates the entire dataset.
 
-        Returns:
-            tuple: (accuracy (float), average_logit_difference (float))
-        """
         if not os.path.exists(dataset_path):
             raise FileNotFoundError(f"Dataset file not found: {dataset_path}")
 
@@ -56,37 +59,34 @@ class IOIEvaluator:
 
         correct_count = 0
         total_logit_diff = 0.0
-        
+
         for item in dataset:
+
             prompt = item["prompt"]
             correct = item["correct"]
             incorrect = item["incorrect"]
 
             is_correct, logit_diff = self.evaluate_prompt(prompt, correct, incorrect)
-            
-            if is_correct:
-                correct_count += 1
+
+            correct_count += int(is_correct)
             total_logit_diff += logit_diff
 
         accuracy = correct_count / len(dataset)
         avg_logit_diff = total_logit_diff / len(dataset)
-        
+
         return accuracy, avg_logit_diff
 
-
-def main():
-    dataset_path = "dataset/ioi_dataset.json" 
-    gpt2_setup = GPT2Setup()
-    evaluator = IOIEvaluator(gpt2_setup)
-    
-    print(f"Evaluating dataset: {dataset_path}")
-    accuracy, avg_logit_diff = evaluator.evaluate_dataset(dataset_path)
-    
-    print("-" * 40)
-    print(f"Accuracy               : {accuracy * 100:.2f}%")
-    print(f"Avg Logit Difference   : {avg_logit_diff:.4f}")
-    print("-" * 40)
-
-
 if __name__ == "__main__":
-    main()
+    parser = argparse.ArgumentParser()
+    parser.add_argument("--checkpoint",type=str,required=True)
+    parser.add_argument("--dataset_path",type=str,default="dataset/ioi_dataset.json")
+    args = parser.parse_args()
+
+    evaluator = IOIEvaluator(args.checkpoint)
+    print(f"Evaluating dataset: {args.dataset_path}")
+    accuracy, avg_logit_diff = evaluator.evaluate_dataset(args.dataset_path)
+    print("-" * 50)
+    print(f"Checkpoint           : {args.checkpoint}")
+    print(f"Accuracy             : {accuracy * 100:.2f}%")
+    print(f"Avg Logit Difference : {avg_logit_diff:.4f}")
+    print("-" * 50)
