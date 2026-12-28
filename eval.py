@@ -1,6 +1,6 @@
 import os
 import torch
-import json
+import pandas as pd
 import argparse
 
 from transformers import AutoConfig, AutoTokenizer
@@ -54,32 +54,57 @@ class IOIEvaluator:
         if not os.path.exists(dataset_path):
             raise FileNotFoundError(f"Dataset file not found: {dataset_path}")
 
-        with open(dataset_path, "r") as f:
-            dataset = json.load(f)
+        dataset = pd.read_csv(dataset_path)
 
         correct_count = 0
         total_logit_diff = 0.0
+        total = 0
+        skipped = 0
 
-        for item in dataset:
+        for _, item in dataset.iterrows():
 
-            prompt = item["prompt"]
-            correct = item["correct"]
-            incorrect = item["incorrect"]
+            prompt = item["one_prefix_prefix"]
+            correct = item["one_prefix_word_good"]
+            incorrect = item["one_prefix_word_bad"]
+
+            if not all(isinstance(x, str) for x in (prompt, correct, incorrect)):
+                skipped += 1
+                continue
+
+            # Skip multi-token targets.
+            correct_ids = self.tokenizer.encode(" " + correct.strip(), add_special_tokens=False)
+            incorrect_ids = self.tokenizer.encode(" " + incorrect.strip(), add_special_tokens=False)
+
+            if len(correct_ids) != 1 or len(incorrect_ids) != 1:
+                skipped += 1
+                continue
+
+            if correct_ids == incorrect_ids:
+                skipped += 1
+                continue
 
             is_correct, logit_diff = self.evaluate_prompt(prompt, correct, incorrect)
 
             correct_count += int(is_correct)
             total_logit_diff += logit_diff
+            total += 1
 
-        accuracy = correct_count / len(dataset)
-        avg_logit_diff = total_logit_diff / len(dataset)
+        if total == 0:
+            raise ValueError("No valid examples found.")
+
+        accuracy = correct_count / total
+        avg_logit_diff = total_logit_diff / total
+
+        print(f"Total examples     : {len(dataset)}")
+        print(f"Evaluated examples : {total}")
+        print(f"Skipped examples   : {skipped}")
 
         return accuracy, avg_logit_diff
 
 if __name__ == "__main__":
     parser = argparse.ArgumentParser()
     parser.add_argument("--checkpoint",type=str,required=True)
-    parser.add_argument("--dataset_path",type=str,default="dataset/ioi_dataset.json")
+    parser.add_argument("--dataset_path",type=str,default="data/ioi_with_targets/ioi_dataset.csv")
     args = parser.parse_args()
 
     evaluator = IOIEvaluator(args.checkpoint)
