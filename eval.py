@@ -26,6 +26,15 @@ class IOIEvaluator:
         print(f"Device: {self.device}")
 
     @torch.no_grad()
+    def generate_text(self, prompt, max_new_tokens= 30):
+        inputs = self.tokenizer(prompt, return_tensors = "pt").to(self.device)
+
+        outputs = self.model.generate(**inputs, max_new_tokens=max_new_tokens, do_sample= False, pad_token_id=self.tokenizer.eos_token_id)
+        generated_ids = outputs[0, inputs["input_ids"].shape[1]:]
+
+        return self.tokenizer.decode(generated_ids,skip_special_tokens=True)
+    
+    @torch.no_grad()
     def evaluate_prompt(self, prompt, correct, incorrect):
 
         inputs = self.tokenizer(prompt,return_tensors="pt").to(self.device)
@@ -49,7 +58,7 @@ class IOIEvaluator:
 
         return is_correct, logit_diff
 
-    def evaluate_dataset(self, dataset_path):
+    def evaluate_dataset(self, dataset_path, output_path, max_new_tokens = 30):
 
         if not os.path.exists(dataset_path):
             raise FileNotFoundError(f"Dataset file not found: {dataset_path}")
@@ -60,8 +69,9 @@ class IOIEvaluator:
         total_logit_diff = 0.0
         total = 0
         skipped = 0
+        results = []
 
-        for _, item in dataset.iterrows():
+        for idx, item in dataset.iterrows():
 
             prompt = item["one_prefix_prefix"]
             correct = item["one_prefix_word_good"]
@@ -84,6 +94,18 @@ class IOIEvaluator:
                 continue
 
             is_correct, logit_diff = self.evaluate_prompt(prompt, correct, incorrect)
+            generated_text = self.generate_text(prompt,max_new_tokens)
+
+            results.append({
+                "prompt_id": int(idx),
+                "prompt": prompt,
+                "correct": correct,
+                "incorrect": incorrect,
+                "is_correct": is_correct,
+                "logit_diff": logit_diff,
+                "generated_text": generated_text,
+                "full_text": prompt + generated_text
+            })
 
             correct_count += int(is_correct)
             total_logit_diff += logit_diff
@@ -99,17 +121,20 @@ class IOIEvaluator:
         print(f"Evaluated examples : {total}")
         print(f"Skipped examples   : {skipped}")
 
+        pd.DataFrame(results).to_csv(output_path, index=False)
+
         return accuracy, avg_logit_diff
 
 if __name__ == "__main__":
     parser = argparse.ArgumentParser()
     parser.add_argument("--checkpoint",type=str,required=True)
     parser.add_argument("--dataset_path",type=str,default="data/ioi_with_targets/ioi_dataset.csv")
+    parser.add_argument("--output_path",type=str,default="data/output")
     args = parser.parse_args()
 
     evaluator = IOIEvaluator(args.checkpoint)
     print(f"Evaluating dataset: {args.dataset_path}")
-    accuracy, avg_logit_diff = evaluator.evaluate_dataset(args.dataset_path)
+    accuracy, avg_logit_diff = evaluator.evaluate_dataset(args.dataset_path, args.output_path)
     print("-" * 50)
     print(f"Checkpoint           : {args.checkpoint}")
     print(f"Accuracy             : {accuracy * 100:.2f}%")
