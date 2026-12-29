@@ -126,6 +126,8 @@ class IOIEvaluator:
         print(f"Evaluated examples : {total}")
         print(f"Skipped examples   : {skipped}")
 
+        os.makedirs(os.path.dirname(os.path.abspath(output_path)), exist_ok=True)
+
         pd.DataFrame(results).to_csv(output_path, index=False)
 
         return accuracy, avg_logit_diff
