@@ -29,7 +29,12 @@ class IOIEvaluator:
     def generate_text(self, prompt, max_new_tokens= 30):
         inputs = self.tokenizer(prompt, return_tensors = "pt").to(self.device)
 
-        outputs = self.model.generate(**inputs, max_new_tokens=max_new_tokens, do_sample= False, pad_token_id=self.tokenizer.eos_token_id)
+        outputs = self.model.generate(**inputs, 
+                                      max_new_tokens=max_new_tokens, 
+                                      do_sample= False,
+                                      use_cache = False, 
+                                      pad_token_id=self.tokenizer.eos_token_id)
+        
         generated_ids = outputs[0, inputs["input_ids"].shape[1]:]
 
         return self.tokenizer.decode(generated_ids,skip_special_tokens=True)
