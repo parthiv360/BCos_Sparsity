@@ -17,8 +17,8 @@ echo "Conda Environment: $CONDA_ENV_NAME"
 echo "=========================================="
 
 "$CONDA_PYTHON" -m "$MODULE_NAME" \
-    --checkpoint "bcos_gpt2/b_2.0/checkpoint-31250" \
-    --output_path "data/ioi_output/bcos_gpt2_2.0.1.csv"
+    --checkpoint "bcos_gpt2/b_1.25/checkpoint-31250" \
+    --output_path "data/ioi_output/bcos_gpt2_1.25.1.csv"
 
 echo "=========================================="
 echo "Evaluation Completed"
